@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Paged.js Syncfusion POC</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;display:flex;flex-direction:column;height:100dvh;background:#1e1e1e;color:#fff}
+.top{background:#252526;padding:10px;display:flex;flex-direction:column;gap:8px;max-height:45vh;overflow:auto}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:11px}
+.grid input{width:100%;background:#111;color:#fff;border:1px solid #777;padding:4px}
+textarea{width:100%;height:90px;flex-shrink:0;background:#111;color:#ddd;border:1px solid #777;font-family:monospace;font-size:12px}
+.btns{display:flex;gap:6px}
+button{flex:1;padding:8px;background:#0e639c;color:#fff;border:none;border-radius:4px;font-size:12px}
+:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.stage{flex:1;position:relative;background:#525659}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:none}
+.hide{visibility:hidden;pointer-events:none}
+.bar{background:#323639;padding:4px 10px;font-size:12px;display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="grid">
+    <label>Topp(mm)<input id="mt" type="number" value="15"></label>
+    <label>Bunn(mm)<input id="mb" type="number" value="15"></label>
+    <label>Header(mm)<input id="hh" type="number" value="18"></label>
+    <label>Venstre(mm)<input id="ml" type="number" value="20"></label>
+    <label>Høyre(mm)<input id="mr" type="number" value="20"></label>
+    <label>Footer(mm)<input id="fh" type="number" value="14"></label>
+  </div>
+  <div class="btns">
+    <button type="button" onclick="addP()">+ Avsnitt</button>
+    <button type="button" onclick="addImg()">+ Bilde</button>
+  </div>
+  <textarea id="ed" aria-label="HTML-innhold" spellcheck="false"></textarea>
+</div>
+<div class="bar" role="status"><span id="st">Klar</span><span id="pg">Laster...</span></div>
+<div class="stage" id="stage">
+  <iframe id="fA" title="Forhåndsvisning"></iframe>
+  <iframe id="fB" title="Forhåndsvisning (buffer)" class="hide" aria-hidden="true"></iframe>
+</div>
+<script>
+const ed = document.getElementById('ed');
+ed.value = `<h1>Avtale og rapport 2026</h1>
+<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+<div style="column-count:2;column-gap:8mm;text-align:justify;">
+  <h3 style="column-span:all">Seksjon i to spalter</h3>
+  <p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+  <p>Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Curabitur pretium tincidunt lacus. Nulla gravida orci a odio.</p>
+</div>
+<h2>Kapittel 2</h2>
+<p>Sed posuere consectetur est at lobortis. Aenean eu leo quam. Pellentesque ornare sem lacinia quam venenatis vestibulum. Cras mattis consectetur purus sit amet fermentum.</p>`;
+
+let act = document.getElementById('fA'), buf = document.getElementById('fB'), rid = 0, tm;
+
+function buildHtml(id) {
+  const v = i => parseFloat(document.getElementById(i).value) || 0;
+  const top = v('mt') + v('hh'), bot = v('mb') + v('fh');
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <style data-pagedjs-ignore>@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');</style>
+  <style>
+    @page { size: A4; margin: ${top}mm ${v('mr')}mm ${bot}mm ${v('ml')}mm;
+      @top-center { content: element(h); height: ${v('hh')}mm; width:100%; }
+      @bottom-center { content: element(f); height: ${v('fh')}mm; width:100%; }
+    }
+    html { overflow-x:hidden; }
+    body { font-family:'Inter',sans-serif; font-size:10.5pt; line-height:1.5; margin:0; background:#525659; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .pagedjs_pages { display:flex; flex-direction:column; align-items:center; gap:14px; padding:14px 0; transform-origin:top center; }
+    .pagedjs_page { background:#fff; box-shadow:0 2px 10px rgba(0,0,0,.4); flex-shrink:0; }
+    .h { position:running(h); height:${v('hh')}mm; border-bottom:1px solid #ccc; display:flex; align-items:flex-end; font-size:8pt; color:#666; }
+    .f { position:running(f); height:${v('fh')}mm; border-top:1px solid #ccc; display:flex; justify-content:space-between; font-size:8pt; color:#666; }
+    .pnum::after { content: "Side " counter(page) " av " counter(pages); }
+    h1,h2,h3 { break-after:avoid; }
+    .pagedjs_margin-top, .pagedjs_margin-bottom { grid-template-columns:0 1fr 0 !important; }
+    .pagedjs_margin-content, .h, .f { width:100%; }
+    /* Syncfusion: topptekst ligger inntil innholdet, under toppmargen */
+    .pagedjs_margin-top-center { align-self:end; }
+    .pagedjs_margin-bottom-center { align-self:start; }
+    /* Paged.js skjuler originalene og setter display på kopiene i margboksen */
+    .pagedjs_margin .h, .pagedjs_margin .f { display:flex !important; text-align:left; }
+    img { max-width:100%; break-inside:avoid; }
+  </style>
+  <script>window.PagedConfig={auto:false};<\/script>
+  <script src="https://unpkg.com/pagedjs@0.4.3/dist/paged.polyfill.js"><\/script>
+  </head><body>
+  <div class="h">BEDRIFT AS &bull; Topptekst (${v('hh')}mm)</div>
+  <div class="f"><span>Syncfusion-mal</span><span class="pnum"></span></div>
+  <main>${ed.value}</main>
+  <script>
+    const fit = () => {
+      const p = document.querySelector('.pagedjs_pages'); if (!p) return;
+      const s = Math.min(1, innerWidth / 820);
+      p.style.transform = s < 1 ? 'scale(' + s + ')' : '';
+      // transform krymper ikke layout-høyden; trekk inn overskuddet
+      p.style.marginBottom = s < 1 ? -p.offsetHeight * (1 - s) + 'px' : '';
+    };
+    addEventListener('resize', fit);
+    (async()=>{
+      try {
+        // fontene lastes først når de er i bruk, så tving dem før fonts.ready
+        await Promise.allSettled(['400','600','700'].map(w => document.fonts.load(w + ' 10.5pt Inter')));
+        await document.fonts.ready;
+        await Promise.allSettled([...document.images].map(i => i.decode()));
+        const flow = await (new window.Paged.Previewer()).preview();
+        fit();
+        parent.postMessage({t:'OK',id:${id},tot:flow.total},'*');
+      } catch (e) {
+        parent.postMessage({t:'ERR',id:${id},msg:String(e)},'*');
+      }
+    })();
+  <\/script></body></html>`;
+}
+
+function run() {
+  rid++; document.getElementById('st').textContent = 'Beregner...';
+  buf.srcdoc = buildHtml(rid);
+}
+const sched = () => { clearTimeout(tm); tm = setTimeout(run, 450); };
+
+window.addEventListener('message', e => {
+  if (e.data?.id !== rid) return;
+  if (e.data.t === 'ERR') { document.getElementById('st').textContent = 'Feil: ' + e.data.msg; return; }
+  if (e.data.t !== 'OK') return;
+  const y = act.contentWindow?.scrollY || 0;
+  buf.contentWindow?.scrollTo(0, y);
+  buf.classList.remove('hide'); act.classList.add('hide');
+  buf.removeAttribute('aria-hidden'); act.setAttribute('aria-hidden', 'true');
+  [act, buf] = [buf, act];
+  document.getElementById('st').textContent = 'Klar';
+  document.getElementById('pg').textContent = e.data.tot + (e.data.tot === 1 ? ' side' : ' sider');
+});
+
+document.querySelectorAll('input,textarea').forEach(el => el.addEventListener('input', sched));
+function addP() { ed.value += '\n<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed cursus ante dapibus diam.</p>'; run(); }
+function addImg() { ed.value += `\n<img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='500' height='180'><rect width='100%' height='100%' fill='%23ddd'/><text x='50%' y='50%' text-anchor='middle'>Testbilde</text></svg>">`; run(); }
+run();
+</script>
+</body>
+</html>
