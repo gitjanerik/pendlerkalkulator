@@ -1,9 +1,3 @@
-## 2026-12-02 — v3.0.4: Testside for PDF-forhåndsvisning
-
-En frittstående testside for sidedelt forhåndsvisning med Paged.js ligger under `lab/paged-poc.html`. Den er ikke lenket fra appen og påvirker ikke beregningen. Service workeren lar sider under `lab/` være i fred, slik at de ikke erstatter appen når den åpnes uten nett.
-
----
-
 ## 2026-10-14 — v3.0.3: Sommertid og vintertid i periodebilletter
 
 Vy regner en periodebillett som et antall døgn à 24 timer. Krysser billetten overgangen til vintertid i oktober, utløper den derfor én time tidligere på klokka, og krysser den overgangen til sommertid i mars, én time senere. Beregningen tar nå hensyn til dette. Et månedskort kjøpt 19. oktober kl. 16 utløper 18. november kl. 15, så ettermiddagsturen den dagen trenger ny billett.
