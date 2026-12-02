@@ -21,6 +21,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return
+  // Frittstående testsider: ellers ville de overskrevet det lagrede app-skallet
+  if (url.pathname.startsWith(`${BASE}lab/`)) return
 
   // Sider: nett først, så siste kopi uten nett
   if (req.mode === 'navigate') {
